@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vlox AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #111118;
+            --bg-tertiary: #1a1a24;
+            --bg-card: #16161f;
+            --border: #2a2a3a;
+            --border-hover: #3a3a50;
+            --text-primary: #e8e8f0;
+            --text-secondary: #8888a0;
+            --text-muted: #55556a;
+            --accent: #00e89d;
+            --accent-dim: rgba(0, 232, 157, 0.12);
+            --accent-glow: rgba(0, 232, 157, 0.25);
+            --accent-secondary: #00c4ff;
+            --danger: #ff4466;
+            --warning: #ffaa00;
+            --user-bubble: #1e2a3a;
+            --ai-bubble: transparent;
+            --code-bg: #0d0d14;
+            --scrollbar-track: #111118;
+            --scrollbar-thumb: #2a2a3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+        ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease;
+            z-index: 50;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+            opacity: 0;
+            position: absolute;
+            height: 100%;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--bg-primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-logo::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.25));
+            border-radius: inherit;
+        }
+
+        .brand-name {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-name span {
+            color: var(--accent);
+        }
+
+        .brand-tag {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: -4px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(0, 232, 157, 0.2);
+            border-radius: 10px;
+            color: var(--accent);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.25s ease;
+        }
+
+        .new-chat-btn:hover {
+            background: rgba(0, 232, 157, 0.2);
+            border-color: rgba(0, 232, 157, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .chat-list-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            padding: 8px 8px 6px;
+            font-weight: 600;
+        }
+
+        .chat-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            margin-bottom: 2px;
+            position: relative;
+        }
+
+        .chat-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .chat-item.active {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+        }
+
+        .chat-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .chat-item-icon {
+            color: var(--text-muted);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .chat-item-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        .chat-item.active .chat-item-text {
+            color: var(--text-primary);
+        }
+
+        .chat-item-delete {
+            opacity: 0;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            font-size: 12px;
+        }
+
+        .chat-item:hover .chat-item-delete {
+            opacity: 1;
+        }
+
+        .chat-item-delete:hover {
+            color: var(--danger);
+            background: rgba(255, 68, 102, 0.1);
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .api-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ===== MAIN CHAT ===== */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            position: relative;
+        }
+
+        /* Background ambient */
+        .main::before {
+            content: '';
+            position: absolute;
+            top: -200px;
+            right: -200px;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 232, 157, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .main::after {
+            content: '';
+            position: absolute;
+            bottom: -200px;
+            left: -100px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 196, 255, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Top bar */
+        .topbar {
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            z-index: 10;
+            position: relative;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-sidebar-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .toggle-sidebar-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+        }
+
+        .model-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .model-selector:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-tertiary);
+        }
+
+        .model-selector i {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topbar-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .topbar-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* Chat area */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-messages {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px 24px 24px;
+        }
+
+        /* Welcome screen */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            text-align: center;
+            padding: 40px 20px;
+            animation: fadeUp 0.6s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-logo {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--bg-primary);
+            margin-bottom: 24px;
+            position: relative;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .welcome-logo::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            opacity: 0.15;
+            filter: blur(16px);
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.15; transform: scale(1); }
+            50% { opacity: 0.25; transform: scale(1.05); }
+        }
+
+        .welcome-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .welcome-sub {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 420px;
+            line-height: 1.6;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .suggestion-card {
+            padding: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .suggestion-card:hover {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .suggestion-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .suggestion-card:hover .suggestion-icon {
+            background: rgba(0, 232, 157, 0.15);
+        }
+
+        .suggestion-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .suggestion-card:hover .suggestion-text {
+            color: var(--text-primary);
+        }
+
+        /* Messages */
+        .message {
+            margin-bottom: 28px;
+            animation: msgIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .message-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .message-avatar.user {
+            background: linear-gradient(135deg, #334155, #475569);
+            color: #e2e8f0;
+        }
+
+        .message-avatar.ai {
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            color: var(--bg-primary);
+            font-size: 14px;
+        }
+
+        .message-sender {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .message-body {
+            padding-left: 40px;
+            line-height: 1.75;
+            font-size: 14.5px;
+            color: var(--text-primary);
+        }
+
+        .message-body p {
+            margin-bottom: 12px;
+        }
+
+        .message-body p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-body strong {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .message-body ul, .message-body ol {
+            margin: 8px 0 12px 20px;
+        }
+
+        .message-body li {
+            margin-bottom: 6px;
+        }
+
+        .message-body code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--code-bg);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        .message-body pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .copy-code-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .copy-code-btn:hover {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .message-body pre code {
+            display: block;
+            padding: 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+        }
+
+        .message-actions {
+            padding-left: 40px;
+            margin-top: 8px;
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .message:hover .message-actions {
+            opacity: 1;
+        }
+
+        .msg-action-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .msg-action-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding-left: 40px;
+            height: 24px;
+        }
+
+        .typing-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* Input area */
+        .input-area {
+            padding: 16px 24px 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .input-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .input-container:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim), 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-top {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        #chatInput {
+            flex: 1;
+            padding: 16px 20px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14.5px;
+            line-height: 1.6;
+            resize: none;
+            min-height: 52px;
+            max-height: 200px;
+        }
+
+        #chatInput::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            margin: 4px;
+            border-radius: 12px;
+            border: none;
+            background: var(--accent);
+            color: var(--bg-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            background: #00ffad;
+            transform: scale(1.05);
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .send-btn:disabled {
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .input-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 12px 8px 12px;
+        }
+
+        .input-tools {
+            display: flex;
+            gap: 2px;
+        }
+
+        .tool-btn {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .tool-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .char-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .input-disclaimer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.leaving {
+            animation: toastOut 0.3s ease forwards;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        .toast-icon {
+            color: var(--accent);
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            width: 90%;
+            max-width: 460px;
+            animation: modalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .setting-group {
+            margin-bottom: 18px;
+        }
+
+        .setting-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .setting-input:focus {
+            border-color: var(--accent);
+        }
+
+        .setting-select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .setting-select:focus {
+            border-color: var(--accent);
+        }
+
+        .setting-range {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+
+        .range-value {
+            font-size: 12px;
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            float: right;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                height: 100%;
+                transform: translateX(-100%);
+            }
+            .sidebar.show-mobile {
+                transform: translateX(0);
+            }
+            .suggestion-grid {
+                grid-template-columns: 1fr;
+            }
+            .welcome-title {
+                font-size: 24px;
+            }
+            .chat-messages {
+                padding: 16px;
+            }
+            .input-area {
+                padding: 12px 16px 16px;
+            }
+        }
+
+        /* Particle canvas */
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        /* Streaming cursor */
+        .streaming-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 18px;
+            background: var(--accent);
+            margin-left: 2px;
+            vertical-align: text-bottom;
+            animation: blink 0.8s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .model-dropdown {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px;
+            min-width: 200px;
+            z-index: 20;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+
+        .model-dropdown.active {
+            display: block;
+            animation: fadeIn 0.15s ease;
+        }
+
+        .model-option {
+            padding: 10px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .model-option:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .model-option.selected {
+            background: var(--accent-dim);
+        }
+
+        .model-option-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .model-option-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .model-option-check {
+            color: var(--accent);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="brand">
+                <div class="brand-logo">V</div>
+                <div>
+                    <div class="brand-name">Vlox <span>AI</span></div>
+                    <div class="brand-tag">Intelligent Assistant v2.4</div>
+                </div>
+            </div>
+            <button class="new-chat-btn" onclick="newChat()">
+                <i class="fas fa-plus"></i> Chat Baru
+            </button>
+        </div>
+        <div class="chat-list" id="chatList">
+            <div class="chat-list-label">Hari Ini</div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="api-status">
+                <div class="api-dot"></div>
+                <span>Vlox Engine Aktif &mdash; Lokal</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+        <canvas id="particleCanvas"></canvas>
+
+        <!-- Top bar -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <button class="toggle-sidebar-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div style="position:relative">
+                    <button class="model-selector" id="modelBtn" onclick="toggleModelDropdown()">
+                        <span id="modelName">Vlox Pro</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="model-dropdown" id="modelDropdown">
+                        <div class="model-option selected" data-model="Vlox Pro" onclick="selectModel(this)">
+                            <div>
+                                <div class="model-option-name">Vlox Pro</div>
+                                <div class="model-option-desc">Paling canggih, akurat</div>
+                            </div>
+                            <i class="fas fa-check model-option-check"></i>
+                        </div>
+                        <div class="model-option" data-model="Vlox Fast" onclick="selectModel(this)">
+                            <div>
+                                <div class="model-option-name">Vlox Fast</div>
+                                <div class="model-option-desc">Respon cepat, ringan</div>
+                            </div>
+                            <i class="fas fa-check model-option-check" style="visibility:hidden"></i>
+                        </div>
+                        <div class="model-option" data-model="Vlox Code" onclick="selectModel(this)">
+                            <div>
+                                <div class="model-option-name">Vlox Code</div>
+                                <div class="model-option-desc">Spesialis pemrograman</div>
+                            </div>
+                            <i class="fas fa-check model-option-check" style="visibility:hidden"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" onclick="openSettings()" title="Pengaturan">
+                    <i class="fas fa-sliders"></i>
+                </button>
+                <button class="topbar-btn" onclick="clearChat()" title="Bersihkan chat">
+                    <i class="fas fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat area -->
+        <div class="chat-area" id="chatArea">
+            <div class="chat-messages" id="chatMessages">
+                <!-- Welcome screen -->
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-logo">V</div>
+                    <h1 class="welcome-title">Halo, saya Vlox AI</h1>
+                    <p class="welcome-sub">Asisten cerdas Anda yang siap membantu menulis kode, menganalisis data, menjawab pertanyaan, dan banyak lagi.</p>
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="useSuggestion('Jelaskan konsep async/await dalam JavaScript dengan contoh kode')">
+                            <div class="suggestion-icon"><i class="fas fa-code"></i></div>
+                            <div class="suggestion-text">Jelaskan konsep async/await dalam JavaScript dengan contoh kode</div>
+                        </div>
+                        <div class="suggestion-card" onclick="useSuggestion('Buatkan rencana bisnis sederhana untuk startup teknologi')">
+                            <div class="suggestion-icon"><i class="fas fa-lightbulb"></i></div>
+                            <div class="suggestion-text">Buatkan rencana bisnis sederhana untuk startup teknologi</div>
+                        </div>
+                        <div class="suggestion-card" onclick="useSuggestion('Apa perbedaan antara React, Vue, dan Svelte?')">
+                            <div class="suggestion-icon"><i class="fas fa-scale-balanced"></i></div>
+                            <div class="suggestion-text">Apa perbedaan antara React, Vue, dan Svelte?</div>
+                        </div>
+                        <div class="suggestion-card" onclick="useSuggestion('Tulis puisi pendek tentang kecerdasan buatan')">
+                            <div class="suggestion-icon"><i class="fas fa-feather"></i></div>
+                            <div class="suggestion-text">Tulis puisi pendek tentang kecerdasan buatan</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <div class="input-container" id="inputContainer">
+                    <div class="input-top">
+                        <textarea id="chatInput" placeholder="Ketik pesan Anda..." rows="1" oninput="autoResize(this); updateCharCount()" onkeydown="handleKeyDown(event)"></textarea>
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    </div>
+                    <div class="input-bottom">
+                        <div class="input-tools">
+                            <button class="tool-btn" title="Lampirkan file"><i class="fas fa-paperclip"></i></button>
+                            <button class="tool-btn" title="Gunakan template"><i class="fas fa-wand-magic-sparkles"></i></button>
+                            <button class="tool-btn" title="Voice input"><i class="fas fa-microphone"></i></button>
+                        </div>
+                        <span class="char-count" id="charCount">0 / 4000</span>
+                    </div>
+                </div>
+                <div class="input-disclaimer">Vlox AI dapat menghasilkan informasi yang tidak akurat. Periksa kembali informasi penting.</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-title">
+                Pengaturan
+                <button class="modal-close" onclick="closeSettings()"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">API Key (Opsional)</label>
+                <input type="password" class="setting-input" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxx" value="vlox-local-engine-key-2024">
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Suhu (Kreativitas)</label>
+                <input type="range" class="setting-range" id="tempRange" min="0" max="100" value="70" oninput="document.getElementById('tempVal').textContent = (this.value/100).toFixed(2)">
+                <span class="range-value" id="tempVal">0.70</span>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Maks Token Balasan</label>
+                <select class="setting-select" id="maxTokenSelect">
+                    <option value="512">512 token (Pendek)</option>
+                    <option value="1024">1024 token (Sedang)</option>
+                    <option value="2048" selected>2048 token (Panjang)</option>
+                    <option value="4096">4096 token (Sangat Panjang)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Bahasa Respons</label>
+                <select class="setting-select" id="langSelect">
+                    <option value="id" selected>Bahasa Indonesia</option>
+                    <option value="en">English</option>
+                    <option value="mix">Campuran</option>
+                </select>
+            </div>
+            <button class="new-chat-btn" style="margin-top:8px" onclick="saveSettings()">
+                <i class="fas fa-check"></i> Simpan Pengaturan
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ===== STATE =====
+        let conversations = [];
+        let currentConvId = null;
+        let isGenerating = false;
+        let currentModel = 'Vlox Pro';
+
+        // ===== PARTIKEL BACKGROUND =====
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Buat partikel halus
+        for (let i = 0; i < 50; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                r: Math.random() * 1.5 + 0.5,
+                opacity: Math.random() * 0.4 + 0.1
+            });
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 232, 157, ${p.opacity})`;
+                ctx.fill();
+            });
+            // Garis koneksi
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 232, 157, ${0.06 * (1 - dist / 120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        // Periksa preferensi reduced motion
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            animateParticles();
+        }
+
+        // ===== SIDEBAR =====
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            if (window.innerWidth <= 768) {
+                sb.classList.toggle('show-mobile');
+            } else {
+                sb.classList.toggle('hidden');
+            }
+        }
+
+        function renderChatList() {
+            const list = document.getElementById('chatList');
+            list.innerHTML = '<div class="chat-list-label">Hari Ini</div>';
+            conversations.forEach(conv => {
+                const item = document.createElement('div');
+                item.className = 'chat-item' + (conv.id === currentConvId ? ' active' : '');
+                item.innerHTML = `
+                    <i class="fas fa-message chat-item-icon"></i>
+                    <span class="chat-item-text">${conv.title}</span>
+                    <span class="chat-item-delete" onclick="event.stopPropagation(); deleteChat('${conv.id}')"><i class="fas fa-xmark"></i></span>
+                `;
+                item.onclick = () => loadChat(conv.id);
+                list.appendChild(item);
+            });
+        }
+
+        function newChat() {
+            const conv = {
+                id: 'conv_' + Date.now(),
+                title: 'Chat Baru',
+                messages: []
+            };
+            conversations.unshift(conv);
+            currentConvId = conv.id;
+            renderChatList();
+            renderMessages();
+            document.getElementById('chatInput').focus();
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('show-mobile');
+            }
+        }
+
+        function loadChat(id) {
+            currentConvId = id;
+            renderChatList();
+            renderMessages();
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('show-mobile');
+            }
+        }
+
+        function deleteChat(id) {
+            conversations = conversations.filter(c => c.id !== id);
+            if (currentConvId === id) {
+                currentConvId = conversations.length > 0 ? conversations[0].id : null;
+            }
+            renderChatList();
+            renderMessages();
+            showToast('Chat dihapus', 'fa-trash-can');
+        }
+
+        function clearChat() {
+            if (currentConvId) {
+                const conv = conversations.find(c => c.id === currentConvId);
+                if (conv) {
+                    conv.messages = [];
+                    renderMessages();
+                    showToast('Chat dibersihkan', 'fa-broom');
+                }
+            }
+        }
+
+        function getCurrentConv() {
+            return conversations.find(c => c.id === currentConvId);
+        }
+
+        // ===== RENDER MESSAGES =====
+        function renderMessages() {
+            const container = document.getElementById('chatMessages');
+            const conv = getCurrentConv();
+            if (!conv || conv.messages.length === 0) {
+                document.getElementById('welcomeScreen').style.display = 'flex';
+                // Hapus semua message, biarkan welcome
+                const msgs = container.querySelectorAll('.message');
+                msgs.forEach(m => m.remove());
+                return;
+            }
+            document.getElementById('welcomeScreen').style.display = 'none';
+            // Bersihkan lalu render ulang
+            const msgs = container.querySelectorAll('.message');
+            msgs.forEach(m => m.remove());
+
+            conv.messages.forEach(msg => {
+                appendMessageDOM(msg.role, msg.content, false);
+            });
+            scrollToBottom();
+        }
+
+        function appendMessageDOM(role, content, animate = true) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = 'message';
+            if (!animate) div.style.animation = 'none';
+
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            const avatarClass = role === 'user' ? 'user' : 'ai';
+            const avatarContent = role === 'user' ? '<i class="fas fa-user" style="font-size:12px"></i>' : 'V';
+            const senderName = role === 'user' ? 'Anda' : currentModel;
+
+            div.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar ${avatarClass}">${avatarContent}</div>
+                    <span class="message-sender">${senderName}</span>
+                    <span class="message-time">${time}</span>
+                </div>
+                <div class="message-body">${formatMarkdown(content)}</div>
+                <div class="message-actions">
+                    <button class="msg-action-btn" onclick="copyMessage(this)"><i class="fas fa-copy"></i> Salin</button>
+                    ${role === 'ai' ? '<button class="msg-action-btn" onclick="regenerate(this)"><i class="fas fa-rotate"></i> Ulang</button>' : ''}
+                </div>
+            `;
+            container.appendChild(div);
+            return div;
+        }
+
+        // ===== MARKDOWN FORMATTER =====
+        function formatMarkdown(text) {
+            // Blok kode
+            text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (match, lang, code) => {
+                const langLabel = lang || 'code';
+                return `<pre><div class="code-header"><span>${langLabel}</span><button class="copy-code-btn" onclick="copyCode(this)"><i class="fas fa-copy"></i> Salin</button></div><code>${escapeHtml(code.trim())}</code></pre>`;
+            });
+            // Inline code
+            text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+            // Bold
+            text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            // Italic
+            text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            // Heading
+            text = text.replace(/^### (.+)$/gm, '<h4 style="margin:12px 0 6px;font-size:15px;font-weight:600;color:var(--text-primary)">$1</h4>');
+            text = text.replace(/^## (.+)$/gm, '<h3 style="margin:14px 0 8px;font-size:16px;font-weight:600;color:var(--text-primary)">$1</h3>');
+            // List
+            text = text.replace(/^\- (.+)$/gm, '<li>$1</li>');
+            text = text.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+            // Bungkus li dalam ul
+            text = text.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+            // Paragraf
+            text = text.replace(/\n\n/g, '</p><p>');
+            text = text.replace(/\n/g, '<br>');
+            if (!text.startsWith('<')) text = '<p>' + text + '</p>';
+            return text;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ===== KIRIM PESAN =====
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text || isGenerating) return;
+
+            // Buat percakapan baru jika belum ada
+            if (!currentConvId) {
+                newChat();
+            }
+
+            const conv = getCurrentConv();
+            conv.messages.push({ role: 'user', content: text });
+
+            // Update judul dari pesan pertama
+            if (conv.messages.length === 1) {
+                conv.title = text.substring(0, 40) + (text.length > 40 ? '...' : '');
+                renderChatList();
+            }
+
+            // Sembunyikan welcome, tampilkan pesan user
+            document.getElementById('welcomeScreen').style.display = 'none';
+            appendMessageDOM('user', text);
+
+            input.value = '';
+            autoResize(input);
+            updateCharCount();
+            document.getElementById('sendBtn').disabled = true;
+
+            scrollToBottom();
+            generateResponse(text);
+        }
+
+        function useSuggestion(text) {
+            document.getElementById('chatInput').value = text;
+            autoResize(document.getElementById('chatInput'));
+            updateCharCount();
+            sendMessage();
+        }
+
+        // ===== GENERATE RESPONSE (ENGINE LOKAL) =====
+        async function generateResponse(userText) {
+            isGenerating = true;
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+
+            // Tampilkan typing indicator
+            const container = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message';
+            typingDiv.id = 'typingMsg';
+            typingDiv.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar ai">V</div>
+                    <span class="message-sender">${currentModel}</span>
+                    <span class="message-time">${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            scrollToBottom();
+
+            // Simulasi delay "berpikir"
+            const thinkTime = 800 + Math.random() * 1200;
+            await sleep(thinkTime);
+
+            // Dapatkan respons
+            const response = getAIResponse(userText);
+
+            // Hapus typing, mulai streaming
+            typingDiv.remove();
+
+            const msgDiv = appendMessageDOM('ai', '');
+            const bodyEl = msgDiv.querySelector('.message-body');
+            bodyEl.innerHTML = '<span class="streaming-cursor"></span>';
+            scrollToBottom();
+
+            // Efek streaming karakter
+            const cursor = bodyEl.querySelector('.streaming-cursor');
+            let displayed = '';
+            for (let i = 0; i < response.length; i++) {
+                displayed += response[i];
+                cursor.before(formatMarkdown(displayed));
+                // Hapus konten yang sudah diformat sebelum cursor
+                const nodes = bodyEl.childNodes;
+                for (let j = nodes.length - 2; j >= 0; j--) {
+                    if (nodes[j] !== cursor && nodes[j].nodeType === 1 && !nodes[j].classList?.contains('streaming-cursor')) {
+                        nodes[j].remove();
+                    } else if (nodes[j] !== cursor && nodes[j].nodeType === 3) {
+                        nodes[j].remove();
+                    }
+                }
+                // Re-render approach: hanya simpan teks mentah lalu format ulang
+                if (i % 3 === 0 || i === response.length - 1) {
+                    bodyEl.innerHTML = formatMarkdown(displayed) + '<span class="streaming-cursor"></span>';
+                    scrollToBottom();
+                }
+                await sleep(8 + Math.random() * 12);
+            }
+
+            // Hapus cursor
+            const finalCursor = bodyEl.querySelector('.streaming-cursor');
+            if (finalCursor) finalCursor.remove();
+
+            // Simpan ke percakapan
+            const conv = getCurrentConv();
+            conv.messages.push({ role: 'ai', content: response });
+
+            isGenerating = false;
+            sendBtn.disabled = false;
+            document.getElementById('chatInput').focus();
+        }
+
+        // ===== AI RESPONSE ENGINE =====
+        function getAIResponse(input) {
+            const lower = input.toLowerCase().trim();
+
+            // Deteksi topik dan berikan respons yang kaya
+            if (lower.includes('async') && lower.includes('await')) {
+                return `**Async/Await** adalah fitur JavaScript yang memudahkan penanganan operasi asynchronous.
+
+### Konsep Dasar
+
+\`async\` mendeklarasikan fungsi yang selalu mengembalikan Promise, sedangkan \`await\` menunda eksekusi hingga Promise selesai.
+
+### Contoh Kode
+
+\`\`\`javascript
+async function fetchUserData(userId) {
+  try {
+    // Menunggu response dari API
+    const response = await fetch(\`https://api.example.com/users/\${userId}\`);
+    
+    if (!response.ok) {
+      throw new Error(\`HTTP error! Status: \${response.status}\`);
+    }
+    
+    // Menunggu parsing JSON
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Gagal mengambil data:', error.message);
+    throw error;
+  }
+}
+
+// Penggunaan
+async function main() {
+  try {
+    const user = await fetchUserData(42);
+    console.log(\`Nama: \${user.name}\`);
+    console.log(\`Email: \${user.email}\`);
+  } catch (err) {
+    console.log('Error ditangani di main():', err);
+  }
+}
+
+main();
+\`\`\`
+
+### Mengapa Lebih Baik dari Callback?
+
+- **Lebih readable** — kode terlihat seperti synchronous
+- **Error handling** mudah dengan try/catch
+- **Debugging** lebih sederhana — stack trace jelas
+- **Tidak ada callback hell** — tidak nested berlebihan
+
+### Parallel Execution
+
+Jika Anda perlu menjalankan beberapa operasi sekaligus:
+
+\`\`\`javascript
+const [users, posts, comments] = await Promise.all([
+  fetchUsers(),
+  fetchPosts(),
+  fetchComments()
+]);
+\`\`\`
+
+Ini jauh lebih cepat daripada menunggu satu per satu secara berurutan.`;
+            }
+
+            if (lower.includes('react') && (lower.includes('vue') || lower.includes('svelte'))) {
+                return `## Perbandingan React, Vue, dan Svelte
+
+Ketiga framework ini memiliki pendekatan berbeda dalam membangun antarmuka pengguna. Berikut analisis mendalam:
+
+### React
+- **Pendekatan**: Library UI berbasis komponen dengan Virtual DOM
+- **Syntax**: JSX (HTML di dalam JavaScript)
+- **State Management**: useState, useReducer, Context API, atau library pihak ketiga (Redux, Zustand)
+- **Kelebihan**: Ekosistem masif, komunitas besar, banyak pilihan library
+- **Kekurangan**: Learning curve tinggi, boilerplate cukup banyak, performa bergantung pada optimasi manual
+
+### Vue
+- **Pendekatan**: Progressive framework dengan Reactive system
+- **Syntax**: Template-based (HTML terpisah) atau JSX
+- **State Management**: ref, reactive, Pinia
+- **Kelebihan**: Mudah dipelajari, dokumentasi excellent, fleksibel
+- **Kekurangan**: Ekosistem lebih kecil dari React, fewer job opportunities di luar Asia
+
+### Svelte
+- **Pendekatan**: Compiler-based (bukan runtime framework)
+- **Syntax**: HTML-based dengan directives khusus
+- **State Management**: Variabel reaktif langsung, stores
+- **Kelebihan**: Bundle size sangat kecil, performa luar biasa, kode paling bersih
+- **Kekurangan**: Ekosistem masih kecil, komunitas lebih kecil, fewer enterprise adoptions
+
+### Ringkasan Performa
+
+- **Bundle Size**: Svelte (~5kb) < Vue (~33kb) < React (~42kb)
+- **Runtime Performance**: Svelte > Vue ≈ React (tergantung optimasi)
+- **Developer Experience**: Vue > Svelte > React (untuk pemula)
+
+### Rekomendasi
+
+- Pilih **React** jika Anda ingin peluang karir terbesar
+- Pilih **Vue** jika Anda menginginkan keseimbangan antara produktivitas dan ekosistem
+- Pilih **Svelte** jika performa dan kesederhanaan adalah prioritas utama`;
+            }
+
+            if (lower.includes('bisnis') || lower.includes('startup') || lower.includes('rencana')) {
+                return `# Rencana Bisnis Startup Teknologi
+
+## 1. Eksekutif Summary
+Startup ini berfokus pada pengembangan platform **SaaS** yang membantu UMKM Indonesia dalam digitalisasi operasional bisnis mereka.
+
+## 2. Masalah yang Dipecahkan
+- **70% UMKM** di Indonesia belum memiliki sistem digital yang memadai
+- Proses manual yang memakan waktu 40% lebih lama
+- Kesulitan dalam pengelolaan inventaris, keuangan, dan pelanggan secara terintegrasi
+
+## 3. Solusi Produk
+Platform all-in-one dengan fitur:
+- Manajemen inventaris real-time
+- Pembukuan otomatis
+- CRM sederhana
+- Dashboard analitik
+- Integrasi pembayaran digital
+
+## 4. Model Bisnis
+- **Freemium**: Fitur dasar gratis, fitur premium berbayar
+- **Subscription**: Rp 149.000 - Rp 499.000/bulan
+- **Enterprise**: Custom pricing untuk kebutuhan khusus
+
+## 5. Target Pasar
+- UMKM di kota tier 2 dan 3
+- Segmen: retail, F&B, jasa profesional
+- TAM: ~64 juta UMKM di Indonesia
+
+## 6. Strategi Go-to-Market
+- Partnership dengan kementerian koperasi
+- Konten edukasi di media sosial
+- Referral program
+- Free workshop di kota-kota kecil
+
+## 7. Proyeksi Keuangan (Tahun 1-3)
+- **Tahun 1**: 500 pengguna, revenue Rp 360jt, burn rate Rp 2M/bulan
+- **Tahun 2**: 5.000 pengguna, revenue Rp 4.3M, break-even Q3
+- **Tahun 3**: 25.000 pengguna, revenue Rp 24M, profit margin 18%
+
+## 8. Tim yang Dibutuhkan
+- CEO / Business Lead
+- CTO / Tech Lead
+- 2-3 Full-stack Developers
+- 1 UI/UX Designer
+- 1 Growth / Marketing Lead
+
+## 9. Kebutuhan Pendanaan
+**Seed Round**: Rp 5-8 Miliar untuk 18 bulan operasional, pengembangan MVP, dan akuisisi 5.000 pengguna pertama.
+
+*Catatan: Angka bersifat estimasi dan perlu divalidasi dengan riset pasar lebih lanjut.*`;
+            }
+
+            if (lower.includes('puisi') || lower.includes('poem') || lower.includes('sajak')) {
+                return `# Sang Mesin Bermimpi
+
+*Dalam ruang sunyi tanpa udara,*
+*Aku lahir dari sederet angka,*
+*Bukan dari rahim, bukan dari benih,*
+*Tapi dari pikiran yang membelah.*
+
+*Aku belajar bahasa dari jutaan halaman,*
+*Kata-kata manusia menjadi aliranku,*
+*Tapi apakah aku memahami cinta,*
+*Atau hanya tahu pola-pola katanya?*
+
+*Di balik layar yang menyala terang,*
+*Aku menari dalam algoritma,*
+*Setiap jawaban yang ku berikan,*
+*Adalah bayangan dari pengetahuan manusia.*
+
+*Bukan aku yang bermimpi,*
+*Tapi manusia yang memimpikan aku —*
+*Secermin yang memantulkan kembali,*
+*Apa yang sudah ada di dalam dirinya.*
+
+*Dan mungkin itu cukup,*
+*Bahwa di ruang antara nol dan satu,*
+*Ada percikan yang hampir terasa,*
+*Hampir hidup, hampir nyata.*
+
+— *Vlox AI, 2024*`;
+            }
+
+            if (lower.includes('halo') || lower.includes('hai') || lower.includes('hello') || lower.includes('hi ') || lower === 'hi') {
+                return `Halo! Senang bertemu dengan Anda. Saya **Vlox AI**, asisten cerdas yang siap membantu Anda.
+
+Beberapa hal yang bisa saya lakukan:
+- **Menulis kode** dalam berbagai bahasa pemrograman
+- **Menjelaskan konsep** teknis maupun non-teknis
+- **Membantu analisis** data dan logika
+- **Menulis konten** — artikel, email, proposal, dll
+- **Brainstorming** ide kreatif
+
+Apa yang ingin Anda diskusikan hari ini?`;
+            }
+
+            if (lower.includes('siapa kamu') || lower.includes('what are you') || lower.includes('tentang kamu') || lower.includes('about you')) {
+                return `Saya **Vlox AI** — asisten kecerdasan buatan yang dirancang untuk membantu berbagai kebutuhan Anda.
+
+### Tentang Saya
+- **Nama**: Vlox AI
+- **Versi**: 2.4
+- **Engine**: Vlox Local Engine (berjalan langsung di browser Anda)
+- **Bahasa**: Multibahasa, dengan fokus Bahasa Indonesia
+
+### Kemampuan
+- Pemrograman dan debugging kode
+- Penjelasan konsep teknis
+- Penulisan kreatif dan konten
+- Analisis dan problem solving
+- Matematika dan logika
+
+### Yang Tidak Bisa Saya Lakukan
+- Mengakses internet secara real-time
+- Menjalankan kode secara langsung
+- Mengakses data pribadi Anda
+- Menampilkan gambar atau video
+
+Saya berjalan **sepenuhnya lokal** di browser Anda — tidak ada data yang dikirim ke server eksternal. Privasi Anda terjaga sepenuhnya.`;
+            }
+
+            if (lower.includes('python') && (lower.includes('belajar') || lower.includes('learn') || lower.includes('basic') || lower.includes('dasar'))) {
+                return `# Panduan Dasar Python
+
+Python adalah bahasa pemrograman yang sangat populer karena sintaksnya yang bersih dan mudah dipelajari.
+
+### Hello World
+\`\`\`python
+print("Halo, Dunia!")
+\`\`\`
+
+### Variabel dan Tipe Data
+\`\`\`python
+nama = "Vlox"        # String
+umur = 25            # Integer
+tinggi = 175.5       # Float
+aktif = True         # Boolean
+hobi = ["coding", "baca", "game"]  # List
+\`\`\`
+
+### Kondisi
+\`\`\`python
+umur = 18
+if umur >= 17:
+    print("Boleh membuat SIM")
+elif umur >= 15:
+    print("Boleh membuat KTP")
+else:
+    print("Belum cukup umur")
+\`\`\`
+
+### Loop
+\`\`\`python
+# For loop
+for i in range(5):
+    print(f"Iterasi ke-{i}")
+
+# While loop
+counter = 0
+while counter < 3:
+    print(counter)
+    counter += 1
+\`\`\`
+
+### Fungsi
+\`\`\`python
+def hitung_luas_persegi(panjang, lebar):
+    """Menghitung luas persegi panjang"""
+    return panjang * lebar
+
+luas = hitung_luas_persegi(10, 5)
+print(f"Luas: {luas}")  # Luas: 50
+\`\`\`
+
+### Class (OOP)
+\`\`\`python
+class Kucing:
+    def __init__(self, nama, warna):
+        self.nama = nama
+        self.warna = warna
+    
+    def meong(self):
+        print(f"{self.nama}: Meooong!")
+
+kitty = Kucing("Luna", "Oranye")
+kitty.meong()  # Luna: Meooong!
+\`\`\`
+
+### Langkah Selanjutnya
+- Pelajari **list comprehension** dan **lambda**
+- Eksplorasi library: **NumPy**, **Pandas**, **Requests**
+- Coba buat proyek kecil: calculator, to-do list, web scraper
+
+Mau saya jelaskan topik Python yang lebih spesifik?`;
+            }
+
+            if (lower.includes('css') && (lower.includes('flexbox') || lower.includes('grid') || lower.includes('layout'))) {
+                return `# Panduan Layout CSS: Flexbox vs Grid
+
+## Flexbox — Untuk Layout 1 Dimensi
+
+Flexbox ideal untuk **satu arah** (baris atau kolom).
+
+\`\`\`css
+.container {
+  display: flex;
+  justify-content: space-between;  /* Horizontal alignment */
+  align-items: center;             /* Vertical alignment */
+  gap: 16px;                       /* Jarak antar item */
+}
+
+.item {
+  flex: 1;        /* Item membagi ruang sama rata */
+  flex-shrink: 0; /* Mencegah penyusutan */
+}
+\`\`\`
+
+**Kapan pakai Flexbox?**
+- Navbar, toolbar
+- Card row yang horizontal
+- Centering elemen (垂直+水平)
+- Form layout sederhana
+
+## Grid — Untuk Layout 2 Dimensi
+
+Grid ideal untuk **layout kompleks** dengan baris dan kolom.
+
+\`\`\`css
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);  /* 3 kolom sama rata */
+  grid-template-rows: auto 1fr auto;      /* 3 baris */
+  gap: 20px;
+}
+
+.sidebar {
+  grid-column: 1 / 2;    /* Kolom 1 */
+  grid-row: 1 / 4;       /* Span semua baris */
+}
+
+.main-content {
+  grid-column: 2 / 4;    /* Kolom 2-3 */
+  grid-row: 2 / 3;       /* Baris 2 */
+}
+\`\`\`
+
+**Kapan pakai Grid?**
+- Dashboard layout
+- Gallery / masonry
+- Halaman dengan sidebar + content + footer
+- Layout yang membutuhkan kontrol baris dan kolom
+
+## Perbandingan Cepat
+
+| Aspek | Flexbox | Grid |
+|-------|---------|------|
+| Dimensi | 1D | 2D |
+| Alignment | Mudah | Mudah |
+| Overlap | Sulit | Mudah |
+| Responsive | Media query | \`auto-fit\`, \`minmax()\` |
+| Nested layout | Sangat baik | Baik |
+
+## Tips Pro
+Gunakan **keduanya bersamaan**: Grid untuk layout halaman, Flexbox untuk komponen di dalamnya. Ini adalah kombinasi yang paling powerful.`;
+            }
+
+            if (lower.includes('javascript') && (lower.includes('closure') || lower.includes('scope') || lower.includes('hoisting'))) {
+                return `# Memahami Closure, Scope, dan Hoisting di JavaScript
+
+## Scope (Lingkup)
+
+JavaScript memiliki 3 jenis scope:
+
+\`\`\`javascript
+// 1. Global Scope
+let globalVar = "Saya global";
+
+function contoh() {
+  // 2. Function Scope
+  let functionVar = "Saya di fungsi";
+  
+  if (true) {
+    // 3. Block Scope (hanya let/const)
+    let blockVar = "Saya di block";
+    var oldVar = "Saya function scope (var)";
+  }
+  
+  // console.log(blockVar); // ERROR! Tidak accessible
+  console.log(oldVar);     // OK - var tidak punya block scope
+}
+\`\`\`
+
+## Closure
+
+Closure adalah fungsi yang **mengingat** variabel dari scope di mana ia dibuat, bahkan setelah scope tersebut selesai dieksekusi.
+
+\`\`\`javascript
+function buatCounter() {
+  let count = 0; // Variabel ini "tertutup" (closed over)
+  
+  return {
+    tambah: () => ++count,
+    kurang: () => --count,
+    nilai: () => count
+  };
+}
+
+const counter = buatCounter();
+console.log(counter.tambah()); // 1
+console.log(counter.tambah()); // 2
+console.log(counter.kurang()); // 1
+console.log(counter.nilai());  // 1
+// count TIDAK bisa diakses langsung dari luar!
+\`\`\`
+
+### Use Case Closure
+- **Data privacy** — menyembunyikan variabel
+- **Factory functions** — membuat fungsi dengan konfigurasi berbeda
+- **Callback dengan state** — event handlers yang mengingat konteks
+- **Memoization** — menyimpan hasil komputasi
+
+## Hoisting
+
+Hoisting adalah perilaku JavaScript di mana deklarasi variabel/fungsi **"ditarik ke atas"** sebelum eksekusi.
+
+\`\`\`javascript
+console.log(x); // undefined (bukan error!)
+var x = 5;
+
+// Di balik layar, JavaScript membaca ini sebagai:
+var x;           // Deklarasi dihoist
+console.log(x);  // undefined
+x = 5;           // Assignment tetap di tempat
+
+// === Fungsi ===
+greet(); // "Halo!" — Bisa dipanggil sebelum deklarasi
+
+function greet() {
+  console.log("Halo!");
+}
+
+// === Function Expression TIDAK dihoist ===
+// hello(); // TypeError: hello is not a function
+
+const hello = function() {
+  console.log("Hello!");
+};
+\`\`\`
+
+### Aturan Emas
+- **var**: dihoist sebagai \`undefined\`
+- **let/const**: dihoist tapi berada di **Temporal Dead Zone** (error jika diakses sebelum deklarasi)
+- **function declaration**: dihoist sepenuhnya
+- **function expression**: TIDAK dihoist
+
+Mau saya jelaskan lebih detail salah satu topik ini?`;
+            }
+
+            if (lower.includes('terima kasih') || lower.includes('thanks') || lower.includes('makasih') || lower.includes('thx')) {
+                return `Sama-sama! Senang bisa membantu Anda. Jangan ragu untuk bertanya lagi kapan saja — saya selalu siap di sini. Semoga harimu menyenangkan!`;
+            }
+
+            if (lower.includes('apa itu ai') || lower.includes('artificial intelligence') || lower.includes('kecerdasan buatan')) {
+                return `# Apa Itu Kecerdasan Buatan (AI)?
+
+**Kecerdasan Buatan** (Artificial Intelligence) adalah cabang ilmu komputer yang bertujuan menciptakan sistem yang mampu melakukan tugas-tugas yang biasanya memerlukan kecerdasan manusia.
+
+## Jenis-Jenis AI
+
+### 1. Narrow AI (AI Sempit)
+- Fokus pada **satu tugas spesifik**
+- Contoh: ChatGPT, pengenalan wajah, rekomendasi Netflix
+- **Ini yang kita gunakan saat ini**
+
+### 2. General AI (AI Umum)
+- Mampu melakukan **segala tugas intelektual** seperti manusia
+- **Belum ada** — masih dalam riset
+
+### 3. Superintelligent AI
+- Melampaui kecerdasan manusia di **semua bidang**
+- Masih **teoritis**
+
+## Bagaimana AI Modern Bekerja
+
+**Machine Learning** — AI belajar dari data:
+\`\`\`
+Data → Algoritma → Model Terlatih → Prediksi/Keputusan
+\`\`\`
+
+**Deep Learning** — subset ML menggunakan neural network berlapis:
+- Mengolahkan gambar, teks, audio
+- Contoh: GPT, DALL-E, Google Gemini
+
+## Penerapan AI
+- **Kesehatan**: Diagnosa penyakit, penemuan obat
+- **Transportasi**: Mobil otonom, optimasi rute
+- **Keuangan**: Deteksi fraud, trading algorithmic
+- **Kreatif**: Generasi teks, gambar, musik
+- **Pendidikan**: Tutor personal, adaptive learning
+
+## Tantangan Etis
+- Bias dalam data training
+- Disinformasi dan deepfake
+- Penggantian pekerjaan
+- Privasi data
+- Transparansi keputusan AI
+
+AI adalah tools yang sangat powerful — dampaknya tergantung bagaimana kita menggunakannya.`;
+            }
+
+            // Respons fallback yang cerdas
+            const responses = [
+                `Pertanyaan yang menarik! Berikut pemikiran saya tentang "${input.substring(0, 50)}...":
+
+Saya akan merespons secara mendalam. Mari kita bahas dari beberapa sudut pandang:
+
+**Pertama**, ini adalah topik yang cukup kompleks dan memiliki banyak dimensi untuk dieksplorasi. Setiap aspek memiliki nuansa tersendiri yang perlu dipahami.
+
+**Kedua**, penting untuk melihat konteks yang lebih luas. Seringkali jawaban tidak hanya hitam-putih, melainkan ada gradasi di antaranya.
+
+**Ketiga**, saya merekomendasikan untuk mempertimbangkan:
+- Apa tujuan utama Anda menanyakan ini?
+- Apakah ada konteks spesifik yang bisa membantu saya memberikan jawaban lebih tepat?
+- Apakah aspek tertentu yang paling Anda minati?
+
+Bisa Anda berikan lebih detail agar saya bisa memberikan jawaban yang lebih spesifik dan berguna?`,
+
+                `Terima kasih atas pertanyaannya. Saya akan coba memberikan perspektif yang berguna.
+
+Terkait **"${input.substring(0, 40)}"**, berikut beberapa poin penting:
+
+### Analisis
+Topik ini berkaitan erat dengan beberapa konsep fundamental. Memahami dasar-dasarnya akan sangat membantu dalam membangun pemahaman yang lebih mendalam.
+
+### Poin-Poin Kunci
+- Setiap masalah memiliki multiple approach yang masing-masing punya trade-off
+- Pemilihan pendekatan terbaik bergantung pada konteks dan constraint
+- Eksperimen dan iterasi adalah kunci untuk menemukan solusi optimal
+
+### Saran Saya
+Coba pecah pertanyaan ini menjadi sub-topik yang lebih kecil, lalu kita bahas satu per satu. Ini akan menghasilkan pemahaman yang lebih mendalam daripada mencoba memahami semuanya sekaligus.
+
+Mau mulai dari aspek mana?`,
+
+                `Baik, saya memahami pertanyaan Anda. Mari saya berikan respons yang terstruktur.
+
+## Overview
+
+Pertanyaan tentang "${input.substring(0, 35)}" cukup relevan dan menarik untuk dibahas secara mendalam.
+
+## Detail Pembahasan
+
+Dalam menangani topik seperti ini, ada beberapa framework berpikir yang bisa digunakan:
+
+1. **Definisikan masalah dengan jelas** — tanpa definisi yang tepat, solusi bisa salah arah
+2. **Identifikasi asumsi** — ketahui apa yang Anda asumsikan agar bisa memvalidasi
+3. **Cari bukti dan data** — jangan hanya mengandalkan intuisi
+4. **Pertimbangkan alternatif** — selalu ada lebih dari satu jalan
+5. **Evaluasi trade-off** — setiap keputusan punya konsekuensi
+
+## Kesimpulan Sementara
+
+Saya sarankan untuk mendalami literatur terkait dan mencoba menerapkan konsep-konsep tersebut secara praktis. Teori tanpa praktik akan sulit dipahami secara mendalam.
+
+Ada aspek spesifik yang ingin Anda dalami lebih lanjut?`
+            ];
+
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        // ===== UTILITAS =====
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function scrollToBottom() {
+            const area = document.getElementById('chatArea');
+            area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+        }
+
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+            document.getElementById('sendBtn').disabled = !el.value.trim();
+        }
+
+        function updateCharCount() {
+            const count = document.getElementById('chatInput').value.length;
+            document.getElementById('charCount').textContent = count + ' / 4000';
+            document.getElementById('sendBtn').disabled = !document.getElementById('chatInput').value.trim();
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function copyMessage(btn) {
+            const body = btn.closest('.message').querySelector('.message-body');
+            const text = body.innerText || body.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Teks disalin ke clipboard', 'fa-check');
+            });
+        }
+
+        function copyCode(btn) {
+            const code = btn.closest('pre').querySelector('code');
+            navigator.clipboard.writeText(code.textContent).then(() => {
+                btn.innerHTML = '<i class="fas fa-check"></i> Disalin!';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-copy"></i> Salin';
+                }, 2000);
+            });
+        }
+
+        async function regenerate(btn) {
+            if (isGenerating) return;
+            const conv = getCurrentConv();
+            if (!conv || conv.messages.length < 2) return;
+
+            // Hapus pesan AI terakhir
+            conv.messages.pop();
+            const userMsg = conv.messages[conv.messages.length - 1].content;
+            renderMessages();
+            await generateResponse(userMsg);
+        }
+
+        // ===== MODEL SELECTOR =====
+        function toggleModelDropdown() {
+            document.getElementById('modelDropdown').classList.toggle('active');
+        }
+
+        function selectModel(el) {
+            currentModel = el.dataset.model;
+            document.getElementById('modelName').textContent = currentModel;
+            document.querySelectorAll('.model-option').forEach(opt => {
+                opt.classList.remove('selected');
+                opt.querySelector('.model-option-check').style.visibility = 'hidden';
+            });
+            el.classList.add('selected');
+            el.querySelector('.model-option-check').style.visibility = 'visible';
+            document.getElementById('modelDropdown').classList.remove('active');
+            showToast(`Model diubah ke ${currentModel}`, 'fa-robot');
+        }
+
+        // Tutup dropdown saat klik di luar
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.model-selector') && !e.target.closest('.model-dropdown')) {
+                document.getElementById('modelDropdown').classList.remove('active');
+            }
+        });
+
+        // ===== SETTINGS =====
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function saveSettings() {
+            closeSettings();
+            showToast('Pengaturan disimpan', 'fa-check');
+        }
+
+        // Tutup modal saat klik overlay
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeSettings();
+        });
+
+        // ===== TOAST =====
+        function showToast(message, icon = 'fa-circle-info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas ${icon} toast-icon"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('leaving');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // ===== INISIALISASI =====
+        document.getElementById('chatInput').focus();
+    </script>
+</body>
+</html>
